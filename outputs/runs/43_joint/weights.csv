@@ -1,0 +1,9 @@
+group,label,count,weight,weighted_total,missing
+women_under_25,0,28,3.125,87.5,False
+women_under_25,1,34,2.573529411764706,87.5,False
+women_25_and_over,0,56,1.5625,87.5,False
+women_25_and_over,1,114,0.7675438596491229,87.5,False
+men_under_25,0,19,4.605263157894737,87.5,False
+men_under_25,1,27,3.240740740740741,87.5,False
+men_25_and_over,0,107,0.8177570093457944,87.5,False
+men_25_and_over,1,315,0.2777777777777778,87.5,False

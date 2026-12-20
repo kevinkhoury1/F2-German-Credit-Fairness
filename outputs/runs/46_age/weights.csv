@@ -1,0 +1,5 @@
+group,label,count,weight,weighted_total,missing
+under_25,0,37,4.72972972972973,175.0,False
+under_25,1,64,2.734375,175.0,False
+25_and_over,0,173,1.0115606936416186,175.00000000000003,False
+25_and_over,1,426,0.4107981220657277,175.0,False

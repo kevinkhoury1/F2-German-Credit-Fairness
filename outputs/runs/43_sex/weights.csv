@@ -1,0 +1,5 @@
+group,label,count,weight,weighted_total,missing
+women,0,84,2.0833333333333335,175.0,False
+women,1,148,1.1824324324324325,175.0,False
+men,0,126,1.3888888888888888,175.0,False
+men,1,342,0.5116959064327485,175.0,False

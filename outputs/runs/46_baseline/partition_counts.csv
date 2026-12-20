@@ -1,0 +1,17 @@
+attribute,group,n,positive,negative,positive_prevalence,seed,partition
+age_group,under_25,101,64,37,0.6336633663366337,46,train
+age_group,25_and_over,599,426,173,0.7111853088480802,46,train
+sex,women,220,141,79,0.6409090909090909,46,train
+sex,men,480,349,131,0.7270833333333333,46,train
+intersection,women_under_25,62,37,25,0.5967741935483871,46,train
+intersection,women_25_and_over,158,104,54,0.6582278481012658,46,train
+intersection,men_under_25,39,27,12,0.6923076923076923,46,train
+intersection,men_25_and_over,441,322,119,0.7301587301587301,46,train
+age_group,under_25,48,24,24,0.5,46,test
+age_group,25_and_over,252,186,66,0.7380952380952381,46,test
+sex,women,90,60,30,0.6666666666666666,46,test
+sex,men,210,150,60,0.7142857142857143,46,test
+intersection,women_under_25,22,11,11,0.5,46,test
+intersection,women_25_and_over,68,49,19,0.7205882352941176,46,test
+intersection,men_under_25,26,13,13,0.5,46,test
+intersection,men_25_and_over,184,137,47,0.7445652173913043,46,test

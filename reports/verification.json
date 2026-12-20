@@ -1,0 +1,16 @@
+{
+  "final_training_runs": 80,
+  "distinct_seeds": 20,
+  "models_per_seed": 4,
+  "bootstrap_resamples": 1000,
+  "registered_and_reload_verified": 4,
+  "tests": 21,
+  "test_failures": 0,
+  "test_errors": 0,
+  "test_skips": 0,
+  "figures": 14,
+  "git_initialized": true,
+  "git_limitation": null,
+  "report_format": "Markdown",
+  "pdf_generated": false
+}

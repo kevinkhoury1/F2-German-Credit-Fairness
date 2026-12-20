@@ -1,0 +1,9 @@
+attribute,group,n,positive,negative,positive_prevalence
+age_group,under_25,149,88,61,0.5906040268456376
+age_group,25_and_over,851,612,239,0.7191539365452408
+sex,women,310,201,109,0.6483870967741936
+sex,men,690,499,191,0.7231884057971014
+intersection,women_under_25,84,48,36,0.5714285714285714
+intersection,women_25_and_over,226,153,73,0.6769911504424779
+intersection,men_under_25,65,40,25,0.6153846153846154
+intersection,men_25_and_over,625,459,166,0.7344

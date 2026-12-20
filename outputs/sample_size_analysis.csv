@@ -1,0 +1,5 @@
+scenario,attribute,p1,p2,positive_per_group,total_applicants
+representative,age_group,0.7,0.7999999999999999,294,3341
+representative,sex,0.7,0.7999999999999999,294,1463
+conservative,age_group,0.45,0.55,392,4455
+conservative,sex,0.45,0.55,392,1951
