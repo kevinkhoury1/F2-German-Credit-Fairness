@@ -1,16 +1,17 @@
-"""Download the original UCI data, cache it, and validate its basic schema."""
+"""Download the original UCI data, cache it, and validate its schema and checksum."""
+from io import BytesIO
 from pathlib import Path
 from urllib.request import urlopen
 from zipfile import ZipFile
-from io import BytesIO
 import hashlib
 import json
 
 ROOT = Path(__file__).resolve().parents[1]
 URL = 'https://archive.ics.uci.edu/static/public/144/statlog+german+credit+data.zip'
+EXPECTED_SHA256 = 'b21f3d81db8071257d5ff1deaeba1fd4303b62712e6fcc9715c7a86202cb5871'
 
 
-def validate(data):
+def validate(data: bytes) -> dict[str, int]:
     rows = [line.split() for line in data.decode('ascii').splitlines() if line.strip()]
     if len(rows) != 1000 or any(len(row) != 21 for row in rows):
         raise ValueError('Expected 1000 rows with 20 features and one target.')
@@ -22,12 +23,15 @@ def validate(data):
     return counts
 
 
-def main():
+def main() -> None:
     folder = ROOT / 'data' / 'raw'
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / 'german.data'
     if target.exists():
-        data = target.read_bytes()
+        raw = target.read_bytes()
+        data = raw.replace(b'\r\n', b'\n')
+        if data != raw:
+            target.write_bytes(data)
     else:
         with urlopen(URL, timeout=60) as response:
             archive_bytes = response.read()
@@ -42,11 +46,20 @@ def main():
                 if Path(name).name == 'german.doc':
                     (folder / 'german.doc').write_bytes(archive.read(name))
     counts = validate(data)
-    metadata = {'source': URL, 'license': 'CC BY 4.0', 'sha256': hashlib.sha256(data).hexdigest(),
-                'rows': 1000, 'original_features': 20, 'original_target_counts': counts,
-                'target_definition': 'Original 1 = good credit; original 2 = bad credit'}
-    (folder / 'source.json').write_text(json.dumps(metadata, indent=2), encoding='utf-8')
-    print(f'Validated official dataset: {target}')
+    sha256 = hashlib.sha256(data).hexdigest()
+    if sha256 != EXPECTED_SHA256:
+        raise ValueError(f'Checksum mismatch for german.data: got {sha256}, expected {EXPECTED_SHA256}')
+    metadata = {
+        'source': URL,
+        'license': 'CC BY 4.0',
+        'sha256': sha256,
+        'rows': 1000,
+        'original_features': 20,
+        'original_target_counts': counts,
+        'target_definition': 'Original 1 = good credit; original 2 = bad credit',
+    }
+    (folder / 'source.json').write_text(json.dumps(metadata, indent=2) + '\n', encoding='utf-8')
+    print(f'Validated official dataset: {target} (sha256={sha256[:12]}...)')
 
 
 if __name__ == '__main__':

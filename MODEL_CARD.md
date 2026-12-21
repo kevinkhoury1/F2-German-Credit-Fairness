@@ -1,7 +1,7 @@
 # Model card: German Credit Fairness
 
 ## Model details
-Version 1.0 academic experiment; logistic regression pipelines, four variants, C=1, lbfgs, max_iter=2000, threshold .5. UCI German Credit, 20 original features; 18 predictors. Stratified 700/300 train/test partitions over seeds 42–61; primary seed 42. MLflow registered model `german-credit-fairness`; aliases baseline, age, sex, joint. Exact run and version IDs are in outputs/run_manifest.csv.
+Version 1.0 academic experiment; logistic regression pipelines, four variants, C=1.0, lbfgs, max_iter=2000, threshold 0.5. UCI German Credit, 20 original features; 18 predictors (raw age and personal_status excluded). Stratified 700/300 train/test partitions over seeds 42–61; primary seed 42. MLflow registered model `german-credit-fairness`; aliases baseline, age, sex, joint. Exact run and version IDs are in `outputs/run_manifest.csv`.
 
 ## Intended use
 Academic fairness auditing, uncertainty demonstration and comparison of equal-cell training re-weighting.
@@ -24,6 +24,8 @@ UCI Statlog German Credit (CC BY 4.0), https://archive.ics.uci.edu/dataset/144/s
 | intersection | men_25_and_over | 625 | 459 | 166 | 0.734 |
 
 ## Predictive performance
+Primary split (seed 42):
+
 | variant | accuracy | balanced_accuracy | roc_auc | accuracy_cost |
 | --- | --- | --- | --- | --- |
 | baseline | 0.740 | 0.662 | 0.772 | 0.000 |
@@ -32,8 +34,16 @@ UCI Statlog German Credit (CC BY 4.0), https://archive.ics.uci.edu/dataset/144/s
 | joint | 0.707 | 0.683 | 0.739 | 0.033 |
 
 ## Fairness
-Equal opportunity (TPR) and equalized odds (TPR/FPR) are central because favorable decisions and errors both matter. Selection rate also measures demographic parity; these criteria need not coincide. Gaps use younger-minus-older and women-minus-men. 95% intervals use 1,000 group-stratified test-row bootstrap resamples. Paired model comparisons reuse indices. Joint weights equalize all observed intersection-label cell totals; test distribution is unchanged.
 
+### Fairness definitions chosen and why
+In loan screening, both denying creditworthy applicants (false negatives) and approving risky applicants (false positives) carry concrete financial and social consequences, while overall approval rates capture demographic disparity:
+- **Equal opportunity (TPR gap):** primary criterion—measures whether creditworthy applicants (`y = 1`) are approved at equal rates across age and sex groups.
+- **Equalized odds (TPR and FPR gaps):** jointly evaluates creditworthy approval rates (`TPR`) and erroneous bad-credit approvals (`FPR`), checking that neither group bears disproportionate screening errors.
+- **Demographic parity (selection-rate gap):** tracks overall approval-rate differences across groups regardless of historical label prevalence.
+
+Per-group point metrics and group sizes are computed with **Fairlearn `MetricFrame`** (`selection_rate`, `true_positive_rate`, `false_positive_rate`, `count`) and logged to MLflow for every model version. Gaps are defined as `under_25 - 25_and_over` and `women - men`. Uncertainty is quantified via 1,000 group-stratified paired bootstrap resamples (95% percentile intervals).
+
+### Per-group results (primary seed 42)
 | variant | attribute | group | metric | n | positive | negative | denominator | value | lower | upper |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | baseline | age_group | under_25 | selection_rate | 47 | 26 | 21 | 47 | 0.681 | 0.532 | 0.809 |
@@ -60,6 +70,8 @@ Equal opportunity (TPR) and equalized odds (TPR/FPR) are central because favorab
 | joint | sex | men | selection_rate | 204 | 147 | 57 | 204 | 0.627 | 0.564 | 0.696 |
 | joint | sex | men | tpr | 204 | 147 | 57 | 147 | 0.741 | 0.673 | 0.811 |
 | joint | sex | men | fpr | 204 | 147 | 57 | 57 | 0.333 | 0.211 | 0.455 |
+
+Direct signed and absolute gaps across all four variants (seed 42):
 
 | variant | attribute | metric | signed_gap | absolute_gap | lower | upper |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -88,6 +100,10 @@ Equal opportunity (TPR) and equalized odds (TPR/FPR) are central because favorab
 | sex | sex | fpr | 0.048 | 0.048 | -0.150 | 0.255 |
 | joint | sex | fpr | 0.121 | 0.121 | -0.081 | 0.318 |
 
+### Mitigation applied and its cost
+- **Mitigation method (pre-processing re-weighting):** training sample weights $w_i = N / (K \cdot n_{\text{cell}})$ assign equal total training weight to every observed `(group, label)` combination (`age`: 4 cells × 175.0; `sex`: 4 cells × 175.0; `joint`: 8 intersection × label cells × 87.5; test rows remain unweighted). Equalizing every `(group, label)` cell also shifts the effective training class prior from 70/30 to 50/50 at threshold `0.5`, lowering selection rates, TPR, and FPR for all groups.
+- **Fairness effect:** Paired bootstrap gap reductions (`|baseline_gap| - |joint_gap|`, seed 42):
+
 | attribute | metric | reduction | lower | upper | interpretation |
 | --- | --- | --- | --- | --- | --- |
 | age_group | selection_rate | 0.049 | -0.082 | 0.131 | uncertain change |
@@ -97,5 +113,18 @@ Equal opportunity (TPR) and equalized odds (TPR/FPR) are central because favorab
 | sex | tpr | 0.041 | -0.100 | 0.092 | uncertain change |
 | sex | fpr | -0.093 | -0.240 | 0.191 | uncertain change |
 
+Across all 20 splits and all three re-weighting variants (`age`, `sex`, `joint`), **0/360** paired mitigation effect intervals are strictly above zero—re-weighting does not establish a statistically reliable gap reduction beyond sampling uncertainty (and on seed 42, `age`-only re-weighting widens the `age_group` FPR gap to `+0.300`, 95% CI `[+0.071, +0.526]`).
+
+- **Performance cost (20-split mean; `cost = baseline - variant`, negative = improvement):**
+
+| variant | accuracy | balanced_accuracy | roc_auc | accuracy_cost | balanced_accuracy_cost | roc_auc_cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| baseline | 0.755 | 0.674 | 0.788 | 0.000 | 0.000 | 0.000 |
+| age | 0.716 | 0.705 | 0.770 | 0.039 | -0.032 | 0.018 |
+| sex | 0.711 | 0.708 | 0.785 | 0.044 | -0.034 | 0.003 |
+| joint | 0.709 | 0.700 | 0.766 | 0.046 | -0.027 | 0.021 |
+
+On primary seed 42, joint re-weighting incurs an accuracy cost of `0.033` (`0.740 → 0.707`) and ROC-AUC drop of `0.033` (`0.772 → 0.739`), while improving balanced accuracy (`0.662 → 0.683`, because the 50/50 weighted training prior boosts specificity). Across all 20 splits, mean accuracy cost is `0.046` (`0.039` for `age`, `0.044` for `sex`, `0.046` for `joint`).
+
 ## Limitations
-Small total and subgroup samples yield wide or unstable intervals; historical labels and sampling may be biased. Derived sex is limited; proxy information persists. Percentile bootstrap may under-cover very small or boundary samples. Intervals are conditional on fitted models and unadjusted for multiple comparisons. Overlapping repeated splits are dependent. No external validation. An interval containing zero is not proof of fairness. See reports/final_report.md for robustness and sample-size calculations.
+Small total and subgroup samples yield wide or unstable intervals; historical labels and sampling may be biased. Derived sex is limited; proxy information persists. Percentile bootstrap may under-cover very small or boundary samples. Intervals are conditional on fitted models and unadjusted for multiple comparisons. Overlapping repeated splits are dependent. No external validation. An interval containing zero is not proof of fairness. See `reports/final_report.md` for robustness and sample-size calculations.

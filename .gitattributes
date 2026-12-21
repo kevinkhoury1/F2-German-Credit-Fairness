@@ -1,0 +1,5 @@
+# Preserve exact byte-for-byte line endings for dataset files so SHA-256 matches UCI archive
+data/raw/german.data -text
+data/raw/german.doc -text
+data/raw/source.json text eol=lf
+*.sh text eol=lf

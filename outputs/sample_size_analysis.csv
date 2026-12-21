@@ -1,5 +1,5 @@
-scenario,attribute,p1,p2,positive_per_group,total_applicants
-representative,age_group,0.7,0.7999999999999999,294,3341
-representative,sex,0.7,0.7999999999999999,294,1463
-conservative,age_group,0.45,0.55,392,4455
-conservative,sex,0.45,0.55,392,1951
+scenario,attribute,p1,p2,positive_per_group,total_applicants,unequal_positive_minority,unequal_positive_majority,unequal_audit_applicants,full_dataset_70_30_equal,full_dataset_70_30_unequal
+representative,age_group,0.7,0.8,294,3341,160,1113,1819,11137,6064
+representative,sex,0.7,0.8,294,1463,201,499,1000,4877,3334
+conservative,age_group,0.45,0.55,392,4455,223,1551,2535,14850,8450
+conservative,sex,0.45,0.55,392,1951,275,683,1369,6504,4564

@@ -1,0 +1,86 @@
+services:
+  mlflow:
+    image: f2-german-credit-fairness:latest
+    build: .
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --default-artifact-root mlflow-artifacts:/
+      --artifacts-destination /mlflow/artifacts
+      --serve-artifacts
+    ports:
+      - "${MLFLOW_PORT:-5001}:5000"
+    volumes:
+      - ./mlflow:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=2)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  pipeline:
+    image: f2-german-credit-fairness:latest
+    build: .
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    volumes:
+      - ./configs:/app/configs:ro
+      - ./data:/app/data
+      - ./outputs:/app/outputs
+      - ./reports:/app/reports
+      - ./MODEL_CARD.md:/app/MODEL_CARD.md
+    command: ["python", "scripts/run_experiments.py"]
+
+  dashboard:
+    image: f2-german-credit-fairness:latest
+    build: .
+    depends_on:
+      mlflow:
+        condition: service_healthy
+      pipeline:
+        condition: service_completed_successfully
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    ports:
+      - "${DASHBOARD_PORT:-8501}:8501"
+    volumes:
+      - ./configs:/app/configs:ro
+      - ./outputs:/app/outputs:ro
+      - ./reports:/app/reports:ro
+    command:
+      - streamlit
+      - run
+      - demo/app.py
+      - --server.address=0.0.0.0
+      - --server.port=8501
+      - --server.headless=true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=2)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  tests:
+    image: f2-german-credit-fairness:latest
+    build: .
+    profiles: ["test"]
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    volumes:
+      - ./configs:/app/configs:ro
+      - ./data:/app/data
+      - ./outputs:/app/outputs
+      - ./reports:/app/reports
+      - ./MODEL_CARD.md:/app/MODEL_CARD.md
+      - ./mlflow:/app/mlflow
+    command: ["pytest", "-v", "--junitxml=reports/test_results.xml"]
